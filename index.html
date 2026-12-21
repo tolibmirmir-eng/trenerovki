@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Мои тренировки</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#141b23">
+<meta name="claude:search" content="Дневник тренировок в тренажерном зале. Можно добавлять и удалять упражнения, записывать вес и повторы по подходам, видеть прошлый результат и запускать таймер отдыха.">
+<style>
+:root{box-sizing:border-box;--bg:#eef1f4;--card:#fff;--ink:#15202b;--mute:#5d6b78;--line:#d3dae1;--acc:#1f5fbf;--on:#fff;color-scheme:light;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#141b23;--card:#1e2833;--ink:#eef2f6;--mute:#9aa8b6;--line:#34414f;--acc:#ffc53d;--on:#1b1500;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#141b23;--card:#1e2833;--ink:#eef2f6;--mute:#9aa8b6;--line:#34414f;--acc:#ffc53d;--on:#1b1500;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 system-ui,sans-serif}
+main{max-width:480px;margin:auto;padding:16px 14px 110px}h1{font-size:26px;line-height:1.15;margin:10px 0 16px}
+button,input{font:inherit;color:inherit}button{background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:6px 10px;cursor:pointer}
+.p{background:var(--acc);color:var(--on);border-color:var(--acc);font-weight:700}
+.row{display:flex;gap:8px;margin-bottom:8px}.row>.g{flex:1;text-align:left;padding:12px}
+small{display:block;color:var(--mute);font-size:14px}.p small{color:var(--on)}
+.set{background:var(--card);border-radius:12px;padding:10px;margin-bottom:10px}
+.st{display:flex;align-items:center;gap:4px;margin-top:6px}.st b{width:64px;font-size:14px;font-weight:400}.st button{width:48px;font-size:22px}
+.st input{flex:1;min-width:0;text-align:center;font-size:22px;font-weight:700;background:var(--bg);border:1px solid var(--line);border-radius:10px;height:44px}
+.w{width:100%;margin-top:8px}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line);display:none;gap:8px;align-items:center;justify-content:center}
+</style></head><body><main id="app"></main><div id="bar"><span id="msg"></span><button id="bb"></button></div>
+<script>
+const D=[["Грудь и бицепс",["Жим лёжа на скамье","Жим лёжа 45°","Сведение в кроссовере","Молитва","Подъём гантелей на бицепс","Сет с гантелями на бицепс"]],
+["Ноги (передняя часть) и плечи",["Присед в Смите","Жим ногами на тренажёре","Жим ногами на носках","Разгибания на тренажёре","Икры сидя","Икры стоя","Жим над головой на тренажёре","Протяжка со штангой","Подъём одной рукой в кроссовере","Гантели в стороны","Задний пучок гантелями"]],
+["Спина и трицепс",["Тяга грифа на тренажёре","Тяга в наклоне","Тяга грифа в кроссовере","Тяга одной рукой","Шраги","Французский жим / блин","Обратный хват в кроссовере","Канат одной рукой в кроссовере"]],
+["Ноги (задняя часть) и плечи",["Экстензия","Румынская тяга","Присед в Смите 90°","Сгибания на тренажёре (зад)","Икры сидя/стоя","Жим над головой на тренажёре","Протяжка со штангой","Подъём одной рукой в кроссовере","Задний пучок гантелями"]]];
+const G=[["Грудь","Бицепс",4],["Ноги","Плечи",6],["Спина","Трицепс",5],["Ноги","Плечи",5]];
+const grp=n=>{const a=((S.g||{})[d]||{})[n];if(a!==undefined)return a;const i=D[d][1].indexOf(n);return i>=0&&i<G[d][2]?0:1};
+const K="gym1";let S;
+try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
+if(!S)S={w:D.map(([n,e])=>({n,e,cur:{}})),h:{},next:0};
+let d=null,x=null,undo=null,end=0,saveOk=true;
+const app=document.getElementById('app'),bar=document.getElementById('bar'),msg=document.getElementById('msg'),bb=document.getElementById('bb');
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){saveOk=false}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const last=n=>S.h[n]&&S.h[n][0];
+const fmt=s=>s.map(a=>a.w+' кг × '+a.r).join(', ');
+function sets(){const c=S.w[d].cur;if(!c[x]){const l=last(x);c[x]=l?l.s.map(a=>({w:a.w,r:a.r,ok:false})):[1,2,3].map(()=>({w:0,r:0,ok:false}))}return c[x]}
+function render(){
+let h='';
+if(d===null){h='<h1>Мои тренировки</h1>'+S.w.map((t,i)=>`<div class="row"><button class="g ${i==S.next?'p':''}" data-a="day" data-i="${i}">${esc(t.n)}<small>${i==S.next?'Следующая. ':''}Упражнений: ${t.e.length}</small></button></div>`).join('')+(saveOk?'<small>Записи хранятся только в этом браузере.</small>':'<small>Браузер не даёт сохранять записи: они пропадут после закрытия страницы.</small>')}
+else if(x===null){const t=S.w[d];h=`<div class="row"><button data-a="home">Назад</button></div><h1>${esc(t.n)}</h1>`+[0,1].map(g=>`<h2>${G[d][g]}</h2>`+t.e.map((n,i)=>{if(grp(n)!==g)return'';const c=t.cur[n],k=c?c.filter(a=>a.ok).length:0;return`<div class="row"><button class="g" data-a="ex" data-i="${i}">${esc(n)}<small>${k?'Сделано подходов: '+k:last(n)?'Прошлый раз: '+fmt(last(n).s):'Ещё нет записей'}</small></button><button data-a="del" data-i="${i}" aria-label="Удалить ${esc(n)}">✕</button></div>`}).join('')+`<div class="row"><input id="nm${g}" data-g="${g}" hidden></div><button class="w" data-a="add" data-i="${g}">+ Добавить: ${G[d][g].toLowerCase()}</button>`).join('')+'<button class="w p" style="margin-top:28px" data-a="fin">Завершить тренировку</button>'}
+else{const s=sets(),l=last(x);const st=(i,f,lab,v)=>`<div class="st"><b>${lab}</b><button data-a="step" data-i="${i}" data-f="${f}" data-v="-1">−</button><input inputmode="decimal" data-i="${i}" data-f="${f}" value="${v}" aria-label="${lab}"><button data-a="step" data-i="${i}" data-f="${f}" data-v="1">+</button></div>`;
+h=`<div class="row"><button data-a="back">Назад</button></div><h1>${esc(x)}</h1>`+s.map((a,i)=>`<div class="set">Подход ${i+1}<small>${l&&l.s[i]?'Прошлый раз: '+fmt([l.s[i]]):''}</small>${st(i,'w','Вес, кг',a.w)}${st(i,'r','Повторы',a.r)}<button class="w ${a.ok?'p':''}" data-a="ok" data-i="${i}">${a.ok?'✓ Выполнен':'Отметить выполненным'}</button></div>`).join('')+'<div class="row"><button class="g" data-a="less">− Подход</button><button class="g" data-a="more">+ Подход</button></div>'+((S.h[x]||[]).length?'<h3>История</h3>'+S.h[x].slice(0,8).map(e=>`<p><small>${e.d}</small>${fmt(e.s)}</p>`).join(''):'')}
+app.innerHTML=h}
+function tick(){const left=Math.ceil((end-Date.now())/1000);
+if(undo){bar.style.display='flex';msg.textContent='Упражнение удалено';bb.textContent='Отменить'}
+else if(end){bar.style.display='flex';msg.textContent=left>0?`Отдых ${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`:'Отдых окончен';bb.textContent=left>0?'Пропустить':'Закрыть'}
+else bar.style.display='none'}
+setInterval(tick,500);
+bb.onclick=()=>{if(undo){S.w[undo.d].e.splice(undo.i,0,undo.n);undo=null;save();render()}else end=0;tick()};
+app.addEventListener('change',ev=>{const t=ev.target;if(t.dataset.f){sets()[t.dataset.i][t.dataset.f]=Math.max(0,parseFloat(t.value.replace(',','.'))||0);save();render()}});
+function addEx(g){const n=document.getElementById('nm'+g).value.trim(),t=S.w[d];if(n&&!t.e.includes(n)){t.e.push(n);S.g=S.g||{};(S.g[d]=S.g[d]||{})[n]=g;save()}render()}
+app.addEventListener('keydown',e=>{if(e.target.dataset.g&&e.key=='Enter')addEx(+e.target.dataset.g)});
+app.addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,i=+b.dataset.i;
+if(a=='day'){d=i;undo=null}
+else if(a=='home'){d=null;undo=null}
+else if(a=='ex'){x=S.w[d].e[i];undo=null;sets()}
+else if(a=='back')x=null;
+else if(a=='del'){undo={d,i,n:S.w[d].e.splice(i,1)[0]};const u=undo;setTimeout(()=>{if(undo===u)undo=null},6000)}
+else if(a=='add'){const f=document.getElementById('nm'+i);if(f.hidden){f.hidden=false;f.placeholder='Название упражнения';f.style.cssText='flex:1;min-height:44px;margin-top:8px;padding:8px;background:var(--card);border:1px solid var(--line);border-radius:10px';f.focus();b.textContent='Сохранить упражнение'}else addEx(i);return}
+else if(a=='step'){const s=sets()[i],f=b.dataset.f;s[f]=Math.max(0,s[f]+b.dataset.v*(f=='w'?2.5:1))}
+else if(a=='ok'){const s=sets()[i];s.ok=!s.ok;end=s.ok?Date.now()+90000:0}
+else if(a=='more'){const s=sets(),p=s[s.length-1];s.push({w:p?p.w:0,r:p?p.r:0,ok:false})}
+else if(a=='less'){const s=sets();if(s.length>1)s.pop()}
+else if(a=='fin'){const t=S.w[d];let n=0;for(const k in t.cur){const s=t.cur[k].filter(q=>q.ok).map(({w,r})=>({w,r}));if(s.length){(S.h[k]=S.h[k]||[]).unshift({d:new Date().toLocaleDateString('ru-RU'),s});n++}}
+if(!n){b.textContent='Сначала отметьте хотя бы один подход';return}t.cur={};S.next=(d+1)%S.w.length;d=null;end=0}
+save();render();tick();if(a=='day'||a=='ex'||a=='back'||a=='home'||a=='fin')scrollTo(0,0)});
+render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
