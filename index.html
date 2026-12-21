@@ -4,7 +4,7 @@
 <title>Мои тренировки</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
-<meta name="theme-color" content="#141b23">
+<meta name="theme-color" content="#0c1f1c">
 <meta name="claude:search" content="Дневник тренировок в тренажерном зале. Можно добавлять и удалять упражнения, записывать вес и повторы по подходам, видеть прошлый результат и запускать таймер отдыха.">
 <style>
 :root{box-sizing:border-box;--bg:#eef1f4;--card:#fff;--ink:#15202b;--mute:#5d6b78;--line:#d3dae1;--acc:#1f5fbf;--on:#fff;color-scheme:light;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
@@ -21,6 +21,15 @@ small{display:block;color:var(--mute);font-size:14px}.p small{color:var(--on)}
 .st input{flex:1;min-width:0;text-align:center;font-size:22px;font-weight:700;background:var(--bg);border:1px solid var(--line);border-radius:10px;height:44px}
 .w{width:100%;margin-top:8px}
 #bar{position:fixed;left:0;right:0;bottom:0;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line);display:none;gap:8px;align-items:center;justify-content:center}
+:root[data-bg]{--ink:#f2f5fa;--mute:#a9b6c8;--card:rgba(255,255,255,.08);--line:rgba(255,255,255,.16);--acc:#ffc53d;--on:#1b1500;--bg:#0c1f1c;--top:#1d5a4a;color-scheme:dark}
+html{background:var(--bg)}
+body{min-height:100vh;background:linear-gradient(160deg,var(--top),var(--bg) 55%) fixed}
+#bar{background:var(--bg)}
+.g{border-radius:14px}.h{display:flex;align-items:center;gap:8px;margin:10px 0 16px}.h h1{margin:0;flex:1}.h input{flex:1;min-width:0;font-size:22px;font-weight:700;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px}.h button{background:none;border:0;min-width:44px;font-size:22px}
+[data-a=day],[data-a=ex]{border:2px solid #ffc53d}
+[data-a=home],[data-a=back]{background:#ffc53d;border-color:#ffc53d;color:#1b1500;font-weight:700}
+[data-a=day],[data-a=ex]{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.drag{opacity:.7;transform:scale(1.03)}
 </style></head><body><main id="app"></main><div id="bar"><span id="msg"></span><button id="bb"></button></div>
 <script>
 const D=[["Грудь и бицепс",["Жим лёжа на скамье","Жим лёжа 45°","Сведение в кроссовере","Молитва","Подъём гантелей на бицепс","Сет с гантелями на бицепс"]],
@@ -28,11 +37,12 @@ const D=[["Грудь и бицепс",["Жим лёжа на скамье","Ж�
 ["Спина и трицепс",["Тяга грифа на тренажёре","Тяга в наклоне","Тяга грифа в кроссовере","Тяга одной рукой","Шраги","Французский жим / блин","Обратный хват в кроссовере","Канат одной рукой в кроссовере"]],
 ["Ноги (задняя часть) и плечи",["Экстензия","Румынская тяга","Присед в Смите 90°","Сгибания на тренажёре (зад)","Икры сидя/стоя","Жим над головой на тренажёре","Протяжка со штангой","Подъём одной рукой в кроссовере","Задний пучок гантелями"]]];
 const G=[["Грудь","Бицепс",4],["Ноги","Плечи",6],["Спина","Трицепс",5],["Ноги","Плечи",5]];
-const grp=n=>{const a=((S.g||{})[d]||{})[n];if(a!==undefined)return a;const i=D[d][1].indexOf(n);return i>=0&&i<G[d][2]?0:1};
+const grp=n=>{const a=((S.g||{})[S.w[d].id]||{})[n];if(a!==undefined)return a;const i=D[S.w[d].id][1].indexOf(n);return i>=0&&i<G[S.w[d].id][2]?0:1};
 const K="gym1";let S;
 try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
 if(!S)S={w:D.map(([n,e])=>({n,e,cur:{}})),h:{},next:0};
 let d=null,x=null,undo=null,end=0,saveOk=true;
+document.documentElement.dataset.bg='green';
 const app=document.getElementById('app'),bar=document.getElementById('bar'),msg=document.getElementById('msg'),bb=document.getElementById('bb');
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){saveOk=false}};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -41,8 +51,8 @@ const fmt=s=>s.map(a=>a.w+' кг × '+a.r).join(', ');
 function sets(){const c=S.w[d].cur;if(!c[x]){const l=last(x);c[x]=l?l.s.map(a=>({w:a.w,r:a.r,ok:false})):[1,2,3].map(()=>({w:0,r:0,ok:false}))}return c[x]}
 function render(){
 let h='';
-if(d===null){h='<h1>Мои тренировки</h1>'+S.w.map((t,i)=>`<div class="row"><button class="g ${i==S.next?'p':''}" data-a="day" data-i="${i}">${esc(t.n)}<small>${i==S.next?'Следующая. ':''}Упражнений: ${t.e.length}</small></button></div>`).join('')+(saveOk?'<small>Записи хранятся только в этом браузере.</small>':'<small>Браузер не даёт сохранять записи: они пропадут после закрытия страницы.</small>')}
-else if(x===null){const t=S.w[d];h=`<div class="row"><button data-a="home">Назад</button></div><h1>${esc(t.n)}</h1>`+[0,1].map(g=>`<h2>${G[d][g]}</h2>`+t.e.map((n,i)=>{if(grp(n)!==g)return'';const c=t.cur[n],k=c?c.filter(a=>a.ok).length:0;return`<div class="row"><button class="g" data-a="ex" data-i="${i}">${esc(n)}<small>${k?'Сделано подходов: '+k:last(n)?'Прошлый раз: '+fmt(last(n).s):'Ещё нет записей'}</small></button><button data-a="del" data-i="${i}" aria-label="Удалить ${esc(n)}">✕</button></div>`}).join('')+`<div class="row"><input id="nm${g}" data-g="${g}" hidden></div><button class="w" data-a="add" data-i="${g}">+ Добавить: ${G[d][g].toLowerCase()}</button>`).join('')+'<button class="w p" style="margin-top:28px" data-a="fin">Завершить тренировку</button>'}
+if(d===null){h='<h1>Мои тренировки</h1>'+S.w.map((t,i)=>`<div class="row"><button class="g " data-a="day" data-i="${i}">${esc(t.n)}<small>${i==S.next?'Следующая. ':''}Упражнений: ${t.e.length}</small></button></div>`).join('')+(saveOk?'':'<small>Браузер не даёт сохранять записи: они пропадут после закрытия страницы.</small>')}
+else if(x===null){const t=S.w[d];h=`<div class="row"><button data-a="home">Назад</button></div><div class="h"><h1 id="tt">${esc(t.n)}</h1><input id="rn" value="${esc(t.n)}" aria-label="Название тренировки" hidden><button data-a="ren" aria-label="Переименовать">✎</button></div>`+[0,1].map(g=>`<h2>${G[S.w[d].id][g]}</h2>`+t.e.map((n,i)=>{if(grp(n)!==g)return'';const c=t.cur[n],k=c?c.filter(a=>a.ok).length:0;return`<div class="row"><button class="g" data-a="ex" data-i="${i}">${esc(n)}<small>${k?'Сделано подходов: '+k:last(n)?'Прошлый раз: '+fmt(last(n).s):'Ещё нет записей'}</small></button><button data-a="del" data-i="${i}" aria-label="Удалить ${esc(n)}">✕</button></div>`}).join('')+`<div class="row"><input id="nm${g}" data-g="${g}" hidden></div><button class="w" data-a="add" data-i="${g}">+ Добавить: ${G[S.w[d].id][g].toLowerCase()}</button>`).join('')+'<button class="w p" style="margin-top:28px" data-a="fin">Завершить тренировку</button>'}
 else{const s=sets(),l=last(x);const st=(i,f,lab,v)=>`<div class="st"><b>${lab}</b><button data-a="step" data-i="${i}" data-f="${f}" data-v="-1">−</button><input inputmode="decimal" data-i="${i}" data-f="${f}" value="${v}" aria-label="${lab}"><button data-a="step" data-i="${i}" data-f="${f}" data-v="1">+</button></div>`;
 h=`<div class="row"><button data-a="back">Назад</button></div><h1>${esc(x)}</h1>`+s.map((a,i)=>`<div class="set">Подход ${i+1}<small>${l&&l.s[i]?'Прошлый раз: '+fmt([l.s[i]]):''}</small>${st(i,'w','Вес, кг',a.w)}${st(i,'r','Повторы',a.r)}<button class="w ${a.ok?'p':''}" data-a="ok" data-i="${i}">${a.ok?'✓ Выполнен':'Отметить выполненным'}</button></div>`).join('')+'<div class="row"><button class="g" data-a="less">− Подход</button><button class="g" data-a="more">+ Подход</button></div>'+((S.h[x]||[]).length?'<h3>История</h3>'+S.h[x].slice(0,8).map(e=>`<p><small>${e.d}</small>${fmt(e.s)}</p>`).join(''):'')}
 app.innerHTML=h}
@@ -53,10 +63,14 @@ else bar.style.display='none'}
 setInterval(tick,500);
 bb.onclick=()=>{if(undo){S.w[undo.d].e.splice(undo.i,0,undo.n);undo=null;save();render()}else end=0;tick()};
 app.addEventListener('change',ev=>{const t=ev.target;if(t.dataset.f){sets()[t.dataset.i][t.dataset.f]=Math.max(0,parseFloat(t.value.replace(',','.'))||0);save();render()}});
-function addEx(g){const n=document.getElementById('nm'+g).value.trim(),t=S.w[d];if(n&&!t.e.includes(n)){t.e.push(n);S.g=S.g||{};(S.g[d]=S.g[d]||{})[n]=g;save()}render()}
+app.addEventListener('input',e=>{const v=e.target.value.trim();if(e.target.id=='rn'&&v){S.w[d].n=v;save()}});
+app.addEventListener('keydown',e=>{if(e.target.id=='rn'&&e.key=='Enter')e.target.blur()});
+app.addEventListener('focusout',e=>{if(e.target.id!='rn')return;const t=document.getElementById('tt');t.textContent=S.w[d].n;t.hidden=false;e.target.hidden=true;e.target.nextElementSibling.hidden=false});
+function addEx(g){const n=document.getElementById('nm'+g).value.trim(),t=S.w[d];if(n&&!t.e.includes(n)){t.e.push(n);S.g=S.g||{};(S.g[S.w[d].id]=S.g[S.w[d].id]||{})[n]=g;save()}render()}
 app.addEventListener('keydown',e=>{if(e.target.dataset.g&&e.key=='Enter')addEx(+e.target.dataset.g)});
 app.addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,i=+b.dataset.i;
-if(a=='day'){d=i;undo=null}
+if(a=='ren'){const f=document.getElementById('rn');document.getElementById('tt').hidden=true;b.hidden=true;f.hidden=false;f.focus();return}
+else if(a=='day'){d=i;undo=null}
 else if(a=='home'){d=null;undo=null}
 else if(a=='ex'){x=S.w[d].e[i];undo=null;sets()}
 else if(a=='back')x=null;
@@ -69,6 +83,23 @@ else if(a=='less'){const s=sets();if(s.length>1)s.pop()}
 else if(a=='fin'){const t=S.w[d];let n=0;for(const k in t.cur){const s=t.cur[k].filter(q=>q.ok).map(({w,r})=>({w,r}));if(s.length){(S.h[k]=S.h[k]||[]).unshift({d:new Date().toLocaleDateString('ru-RU'),s});n++}}
 if(!n){b.textContent='Сначала отметьте хотя бы один подход';return}t.cur={};S.next=(d+1)%S.w.length;d=null;end=0}
 save();render();tick();if(a=='day'||a=='ex'||a=='back'||a=='home'||a=='fin')scrollTo(0,0)});
+S.w.forEach((t,i)=>{if(t.id===undefined)t.id=i});
+let hold,drag=null,sx,sy;
+const TILE='[data-a=day],[data-a=ex]';
+app.addEventListener('touchstart',e=>{clearTimeout(hold);const b=e.target.closest(TILE);if(!b||e.touches.length>1)return;sx=e.touches[0].clientX;sy=e.touches[0].clientY;hold=setTimeout(()=>{drag=b.parentNode;drag.classList.add('drag');if(navigator.vibrate)navigator.vibrate(30)},400)},{passive:true});
+app.addEventListener('touchmove',e=>{const p=e.touches[0];if(!drag){if(Math.hypot(p.clientX-sx,p.clientY-sy)>10)clearTimeout(hold);return}
+e.preventDefault();
+if(p.clientY<80)scrollBy(0,-12);else if(p.clientY>innerHeight-80)scrollBy(0,12);
+const el=document.elementFromPoint(p.clientX,p.clientY),r=el&&el.closest('.row');if(!r||r===drag)return;
+const a=r.querySelector(TILE),m=drag.querySelector(TILE);if(!a||a.dataset.a!==m.dataset.a)return;
+if(x===null&&d!==null&&grp(S.w[d].e[a.dataset.i])!==grp(S.w[d].e[m.dataset.i]))return;
+const box=r.getBoundingClientRect();r.parentNode.insertBefore(drag,p.clientY>box.top+box.height/2?r.nextSibling:r)},{passive:false});
+function drop(e){clearTimeout(hold);if(!drag)return;if(e.cancelable)e.preventDefault();drag=null;undo=null;
+if(d===null){const nx=S.w[S.next];S.w=[...app.querySelectorAll('[data-a=day]')].map(b=>S.w[b.dataset.i]);S.next=S.w.indexOf(nx)}
+else{const t=S.w[d];t.e=[...app.querySelectorAll('[data-a=ex]')].map(b=>t.e[b.dataset.i])}
+save();render();tick()}
+app.addEventListener('touchend',drop);app.addEventListener('touchcancel',drop);
+app.addEventListener('contextmenu',e=>{if(e.target.closest(TILE))e.preventDefault()});
 render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 </script></body></html>
