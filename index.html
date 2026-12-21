@@ -30,6 +30,9 @@ body{min-height:100vh;background:linear-gradient(160deg,var(--top),var(--bg) 55%
 [data-a=home],[data-a=back]{background:#ffc53d;border-color:#ffc53d;color:#1b1500;font-weight:700}
 [data-a=day],[data-a=ex]{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .drag{opacity:.7;transform:scale(1.03)}
+.bk{display:flex;gap:8px;margin-top:24px}.bk button{flex:1;font-size:15px;color:var(--mute)}
+table{width:100%;border-collapse:collapse;text-align:center}th{font-size:13px;font-weight:400;color:var(--mute)}th,td{padding:6px;border-bottom:1px solid var(--line)}
+.bk button{font-size:13px;background:none}
 </style></head><body><main id="app"></main><div id="bar"><span id="msg"></span><button id="bb"></button></div>
 <script>
 const D=[["Грудь и бицепс",["Жим лёжа на скамье","Жим лёжа 45°","Сведение в кроссовере","Молитва","Подъём гантелей на бицепс","Сет с гантелями на бицепс"]],
@@ -49,14 +52,21 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const last=n=>S.h[n]&&S.h[n][0];
 const fmt=s=>s.map(a=>a.w+' кг × '+a.r).join(', ');
 function sets(){const c=S.w[d].cur;if(!c[x]){const l=last(x);c[x]=l?l.s.map(a=>({w:a.w,r:a.r,ok:false})):[1,2,3].map(()=>({w:0,r:0,ok:false}))}return c[x]}
+let buzzed=false,hist=false;
+const rest=n=>(S.rest||{})[n]||90;
+const mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+const tbl=s=>'<table><tr><th>Подход</th><th>Вес, кг</th><th>Повторы</th></tr>'+s.map((a,i)=>`<tr><td>${i+1}</td><td>${esc(a.w)}</td><td>${esc(a.r)}</td></tr>`).join('')+'</table>';
 function render(){
 let h='';
-if(d===null){h='<h1>Мои тренировки</h1>'+S.w.map((t,i)=>`<div class="row"><button class="g " data-a="day" data-i="${i}">${esc(t.n)}<small>${i==S.next?'Следующая. ':''}Упражнений: ${t.e.length}</small></button></div>`).join('')+(saveOk?'':'<small>Браузер не даёт сохранять записи: они пропадут после закрытия страницы.</small>')}
-else if(x===null){const t=S.w[d];h=`<div class="row"><button data-a="home">Назад</button></div><div class="h"><h1 id="tt">${esc(t.n)}</h1><input id="rn" value="${esc(t.n)}" aria-label="Название тренировки" hidden><button data-a="ren" aria-label="Переименовать">✎</button></div>`+[0,1].map(g=>`<h2>${G[S.w[d].id][g]}</h2>`+t.e.map((n,i)=>{if(grp(n)!==g)return'';const c=t.cur[n],k=c?c.filter(a=>a.ok).length:0;return`<div class="row"><button class="g" data-a="ex" data-i="${i}">${esc(n)}<small>${k?'Сделано подходов: '+k:last(n)?'Прошлый раз: '+fmt(last(n).s):'Ещё нет записей'}</small></button><button data-a="del" data-i="${i}" aria-label="Удалить ${esc(n)}">✕</button></div>`}).join('')+`<div class="row"><input id="nm${g}" data-g="${g}" hidden></div><button class="w" data-a="add" data-i="${g}">+ Добавить: ${G[S.w[d].id][g].toLowerCase()}</button>`).join('')+'<button class="w p" style="margin-top:28px" data-a="fin">Завершить тренировку</button>'}
+if(hist){const days={};for(const n in S.h)for(const e of S.h[n])(days[e.d]=days[e.d]||[]).push([n,e]);const key=s=>s.split('.').reverse().join('');
+h='<div class="row"><button data-a="home">Назад</button></div><h1>История по датам</h1>'+(Object.keys(days).sort((a,b)=>key(b).localeCompare(key(a))).map(k=>`<details class="set"><summary>${esc(k)}<small>${esc([...new Set(days[k].map(q=>q[1].t).filter(Boolean))].join(', '))} Упражнений: ${days[k].length}</small></summary>${days[k].map(([n,e])=>`<p>${esc(n)}</p>${tbl(e.s)}`).join('')}</details>`).join('')||'<p>Здесь появятся тренировки после кнопки «Завершить тренировку».</p>')+'<div class="bk"><button data-a="exp">Сохранить копию</button><button data-a="imp">Восстановить</button></div><input type="file" id="fi" accept=".json,application/json" hidden>'}
+else if(d===null){h='<h1>Мои тренировки</h1>'+S.w.map((t,i)=>`<div class="row"><button class="g " data-a="day" data-i="${i}">${esc(t.n)}<small>${i==S.next?'Следующая. ':''}Упражнений: ${t.e.length}</small></button></div>`).join('')+'<button class="w" data-a="hist">История по датам</button>'+(saveOk?'':'<small>Браузер не даёт сохранять записи: они пропадут после закрытия страницы.</small>')}
+else if(x===null){const t=S.w[d];h=`<div class="row"><button data-a="home">Назад</button></div><div class="h"><h1 id="tt">${esc(t.n)}</h1><input id="rn" value="${esc(t.n)}" aria-label="Название тренировки" hidden><button data-a="ren" aria-label="Переименовать">✎</button></div>`+[0,1].map(g=>`<h2>${G[S.w[d].id][g]}</h2>`+t.e.map((n,i)=>{if(grp(n)!==g)return'';const c=t.cur[n],k=c?c.filter(a=>a.ok).length:0;return`<div class="row"><button class="g" data-a="ex" data-i="${i}">${esc(n)}<small>${k?'Сделано подходов: '+k:last(n)?'Последняя тренировка: '+esc(last(n).d):'Ещё нет записей'}</small></button><button data-a="del" data-i="${i}" aria-label="Удалить ${esc(n)}">✕</button></div>`}).join('')+`<div class="row"><input id="nm${g}" data-g="${g}" hidden></div><button class="w" data-a="add" data-i="${g}">+ Добавить: ${G[S.w[d].id][g].toLowerCase()}</button>`).join('')+'<button class="w p" style="margin-top:28px" data-a="fin">Завершить тренировку</button>'}
 else{const s=sets(),l=last(x);const st=(i,f,lab,v)=>`<div class="st"><b>${lab}</b><button data-a="step" data-i="${i}" data-f="${f}" data-v="-1">−</button><input inputmode="decimal" data-i="${i}" data-f="${f}" value="${v}" aria-label="${lab}"><button data-a="step" data-i="${i}" data-f="${f}" data-v="1">+</button></div>`;
-h=`<div class="row"><button data-a="back">Назад</button></div><h1>${esc(x)}</h1>`+s.map((a,i)=>`<div class="set">Подход ${i+1}<small>${l&&l.s[i]?'Прошлый раз: '+fmt([l.s[i]]):''}</small>${st(i,'w','Вес, кг',a.w)}${st(i,'r','Повторы',a.r)}<button class="w ${a.ok?'p':''}" data-a="ok" data-i="${i}">${a.ok?'✓ Выполнен':'Отметить выполненным'}</button></div>`).join('')+'<div class="row"><button class="g" data-a="less">− Подход</button><button class="g" data-a="more">+ Подход</button></div>'+((S.h[x]||[]).length?'<h3>История</h3>'+S.h[x].slice(0,8).map(e=>`<p><small>${e.d}</small>${fmt(e.s)}</p>`).join(''):'')}
+h=`<div class="row"><button data-a="back">Назад</button></div><h1>${esc(x)}</h1>`+s.map((a,i)=>`<div class="set">Подход ${i+1}<small>${l&&l.s[i]?'Прошлый раз: '+fmt([l.s[i]]):''}</small>${st(i,'w','Вес, кг',a.w)}${st(i,'r','Повторы',a.r)}<button class="w ${a.ok?'p':''}" data-a="ok" data-i="${i}">${a.ok?'✓ Выполнен':'Отметить выполненным'}</button></div>`).join('')+'<div class="row"><button class="g" data-a="less">− Подход</button><button class="g" data-a="more">+ Подход</button></div>'+((S.h[x]||[]).length?'<h3>История</h3>'+S.h[x].slice(0,8).map(e=>`<p>${esc(e.d)}</p>${tbl(e.s)}`).join(''):'')}
 app.innerHTML=h}
 function tick(){const left=Math.ceil((end-Date.now())/1000);
+if(end&&left<=0&&!buzzed){buzzed=true;if(navigator.vibrate)navigator.vibrate([400,150,400])}
 if(undo){bar.style.display='flex';msg.textContent='Упражнение удалено';bb.textContent='Отменить'}
 else if(end){bar.style.display='flex';msg.textContent=left>0?`Отдых ${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`:'Отдых окончен';bb.textContent=left>0?'Пропустить':'Закрыть'}
 else bar.style.display='none'}
@@ -69,18 +79,22 @@ app.addEventListener('focusout',e=>{if(e.target.id!='rn')return;const t=document
 function addEx(g){const n=document.getElementById('nm'+g).value.trim(),t=S.w[d];if(n&&!t.e.includes(n)){t.e.push(n);S.g=S.g||{};(S.g[S.w[d].id]=S.g[S.w[d].id]||{})[n]=g;save()}render()}
 app.addEventListener('keydown',e=>{if(e.target.dataset.g&&e.key=='Enter')addEx(+e.target.dataset.g)});
 app.addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,i=+b.dataset.i;
-if(a=='ren'){const f=document.getElementById('rn');document.getElementById('tt').hidden=true;b.hidden=true;f.hidden=false;f.focus();return}
+if(a=='hist'){hist=true;scrollTo(0,0)}
+else if(a=='rest'){S.rest=S.rest||{};S.rest[x]=Math.min(600,Math.max(15,rest(x)+ +b.dataset.v))}
+else if(a=='exp'){const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));l.download='trenirovki-'+new Date().toISOString().slice(0,10)+'.json';l.click();setTimeout(()=>URL.revokeObjectURL(l.href),10000);return}
+else if(a=='imp'){document.getElementById('fi').click();return}
+else if(a=='ren'){const f=document.getElementById('rn');document.getElementById('tt').hidden=true;b.hidden=true;f.hidden=false;f.focus();return}
 else if(a=='day'){d=i;undo=null}
-else if(a=='home'){d=null;undo=null}
+else if(a=='home'){hist=false;d=null;undo=null}
 else if(a=='ex'){x=S.w[d].e[i];undo=null;sets()}
 else if(a=='back')x=null;
 else if(a=='del'){undo={d,i,n:S.w[d].e.splice(i,1)[0]};const u=undo;setTimeout(()=>{if(undo===u)undo=null},6000)}
 else if(a=='add'){const f=document.getElementById('nm'+i);if(f.hidden){f.hidden=false;f.placeholder='Название упражнения';f.style.cssText='flex:1;min-height:44px;margin-top:8px;padding:8px;background:var(--card);border:1px solid var(--line);border-radius:10px';f.focus();b.textContent='Сохранить упражнение'}else addEx(i);return}
 else if(a=='step'){const s=sets()[i],f=b.dataset.f;s[f]=Math.max(0,s[f]+b.dataset.v*(f=='w'?2.5:1))}
-else if(a=='ok'){const s=sets()[i];s.ok=!s.ok;end=s.ok?Date.now()+90000:0}
+else if(a=='ok'){const s=sets()[i];s.ok=!s.ok;}
 else if(a=='more'){const s=sets(),p=s[s.length-1];s.push({w:p?p.w:0,r:p?p.r:0,ok:false})}
 else if(a=='less'){const s=sets();if(s.length>1)s.pop()}
-else if(a=='fin'){const t=S.w[d];let n=0;for(const k in t.cur){const s=t.cur[k].filter(q=>q.ok).map(({w,r})=>({w,r}));if(s.length){(S.h[k]=S.h[k]||[]).unshift({d:new Date().toLocaleDateString('ru-RU'),s});n++}}
+else if(a=='fin'){const t=S.w[d];let n=0;for(const k in t.cur){const s=t.cur[k].filter(q=>q.ok).map(({w,r})=>({w,r}));if(s.length){(S.h[k]=S.h[k]||[]).unshift({d:new Date().toLocaleDateString('ru-RU'),s,t:t.n});n++}}
 if(!n){b.textContent='Сначала отметьте хотя бы один подход';return}t.cur={};S.next=(d+1)%S.w.length;d=null;end=0}
 save();render();tick();if(a=='day'||a=='ex'||a=='back'||a=='home'||a=='fin')scrollTo(0,0)});
 S.w.forEach((t,i)=>{if(t.id===undefined)t.id=i});
@@ -100,6 +114,11 @@ else{const t=S.w[d];t.e=[...app.querySelectorAll('[data-a=ex]')].map(b=>t.e[b.da
 save();render();tick()}
 app.addEventListener('touchend',drop);app.addEventListener('touchcancel',drop);
 app.addEventListener('contextmenu',e=>{if(e.target.closest(TILE))e.preventDefault()});
+app.addEventListener('change',async e=>{if(e.target.id!='fi'||!e.target.files[0])return;
+try{const n=JSON.parse(await e.target.files[0].text(),(k,v)=>typeof v=='string'?v.replace(/[<>"]/g,''):v);
+if(!Array.isArray(n.w)||!n.w.length||!n.h||!n.w.every((t,i)=>typeof t.n=='string'&&Array.isArray(t.e)&&t.cur&&D[t.id??i]))throw 0;
+if(!confirm('Заменить все записи на телефоне данными из файла?'))return render();
+n.w.forEach((t,i)=>{if(t.id===undefined)t.id=i});S=n;S.next=S.next||0;save();render()}catch(err){alert('Этот файл не похож на копию из приложения.');render()}});
 render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 </script></body></html>
